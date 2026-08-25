@@ -1,0 +1,865 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<title>SIP Smart Planner</title>
+
+<style>
+    * {
+        box-sizing: border-box;
+        margin: 0;
+        padding: 0;
+        font-family: Arial, sans-serif;
+    }
+
+    body {
+        background: #f4f7fb;
+        color: #172033;
+    }
+
+    .header {
+        background: linear-gradient(135deg, #102a43, #1976d2);
+        color: white;
+        text-align: center;
+        padding: 35px 15px;
+    }
+
+    .header h1 {
+        font-size: 35px;
+        margin-bottom: 8px;
+    }
+
+    .header p {
+        font-size: 16px;
+        opacity: 0.9;
+    }
+
+    .container {
+        width: 92%;
+        max-width: 1200px;
+        margin: 25px auto;
+    }
+
+    .card {
+        background: white;
+        padding: 25px;
+        border-radius: 16px;
+        margin-bottom: 22px;
+        box-shadow: 0 5px 20px rgba(0,0,0,0.08);
+    }
+
+    .card h2 {
+        margin-bottom: 20px;
+        color: #123b63;
+    }
+
+    .input-grid {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 18px;
+    }
+
+    label {
+        display: block;
+        font-weight: bold;
+        margin-bottom: 7px;
+    }
+
+    input {
+        width: 100%;
+        padding: 12px;
+        border: 1px solid #ccd6e0;
+        border-radius: 8px;
+        font-size: 15px;
+    }
+
+    input:focus {
+        outline: none;
+        border-color: #1976d2;
+    }
+
+    .calculate-btn {
+        margin-top: 20px;
+        width: 100%;
+        padding: 15px;
+        border: none;
+        border-radius: 10px;
+        background: #1976d2;
+        color: white;
+        font-size: 17px;
+        font-weight: bold;
+        cursor: pointer;
+    }
+
+    .calculate-btn:hover {
+        background: #125ca8;
+    }
+
+    .results {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 18px;
+    }
+
+    .result-box {
+        padding: 22px;
+        border-radius: 12px;
+        text-align: center;
+        background: #eef6ff;
+    }
+
+    .result-box h3 {
+        font-size: 14px;
+        margin-bottom: 10px;
+        color: #52667a;
+    }
+
+    .result-box p {
+        font-size: 25px;
+        font-weight: bold;
+        color: #1261a0;
+    }
+
+    .comparison {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 20px;
+    }
+
+    .compare-box {
+        padding: 20px;
+        border-radius: 12px;
+        background: #f5f8fc;
+        border: 1px solid #dde5ee;
+    }
+
+    .compare-box h3 {
+        margin-bottom: 12px;
+        color: #123b63;
+    }
+
+    .compare-box p {
+        margin: 8px 0;
+    }
+
+    .goal-grid,
+    .inflation-grid {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 20px;
+    }
+
+    .highlight {
+        margin-top: 18px;
+        padding: 18px;
+        background: #eaf7ef;
+        border-left: 5px solid #2e9d57;
+        border-radius: 8px;
+    }
+
+    .chart-container {
+        position: relative;
+        height: 350px;
+        width: 100%;
+    }
+
+    canvas {
+        width: 100% !important;
+        height: 100% !important;
+    }
+
+    .milestones {
+        display: flex;
+        justify-content: space-between;
+        gap: 12px;
+        margin-top: 25px;
+    }
+
+    .milestone {
+        flex: 1;
+        text-align: center;
+        padding: 18px 10px;
+        border-radius: 12px;
+        background: #f1f5f9;
+        border: 2px solid #dbe4ee;
+    }
+
+    .milestone span {
+        font-size: 25px;
+    }
+
+    .milestone h3 {
+        margin: 8px 0;
+    }
+
+    .table-container {
+        overflow-x: auto;
+    }
+
+    table {
+        width: 100%;
+        border-collapse: collapse;
+        margin-top: 10px;
+    }
+
+    th, td {
+        padding: 12px;
+        border-bottom: 1px solid #ddd;
+        text-align: center;
+    }
+
+    th {
+        background: #123b63;
+        color: white;
+    }
+
+    tr:nth-child(even) {
+        background: #f7f9fc;
+    }
+
+    .footer {
+        text-align: center;
+        padding: 25px;
+        color: #687787;
+        font-size: 13px;
+    }
+
+    @media(max-width: 850px) {
+        .input-grid {
+            grid-template-columns: 1fr 1fr;
+        }
+
+        .results {
+            grid-template-columns: 1fr;
+        }
+
+        .comparison,
+        .goal-grid,
+        .inflation-grid {
+            grid-template-columns: 1fr;
+        }
+
+        .milestones {
+            flex-direction: column;
+        }
+    }
+
+    @media(max-width: 500px) {
+        .input-grid {
+            grid-template-columns: 1fr;
+        }
+
+        .header h1 {
+            font-size: 27px;
+        }
+    }
+</style>
+</head>
+
+<body>
+
+<header class="header">
+    <h1>💰 SIP SMART PLANNER</h1>
+    <p>Plan Today • Invest Regularly • Grow Tomorrow</p>
+</header>
+
+<div class="container">
+
+    <!-- MAIN SIP CALCULATOR -->
+    <div class="card">
+        <h2>📊 SIP Calculator</h2>
+
+        <div class="input-grid">
+
+            <div>
+                <label>Monthly SIP (₹)</label>
+                <input type="number" id="monthlySip" value="5000">
+            </div>
+
+            <div>
+                <label>Investment Period (Years)</label>
+                <input type="number" id="years" value="10">
+            </div>
+
+            <div>
+                <label>Expected Return (%)</label>
+                <input type="number" id="returnRate" value="12">
+            </div>
+
+            <div>
+                <label>Annual Step-Up (%)</label>
+                <input type="number" id="stepUp" value="10">
+            </div>
+
+        </div>
+
+        <button class="calculate-btn" onclick="calculateSIP()">
+            🚀 Calculate My SIP
+        </button>
+    </div>
+
+
+    <!-- RESULTS -->
+    <div class="card">
+        <h2>💰 Your SIP Results</h2>
+
+        <div class="results">
+
+            <div class="result-box">
+                <h3>Total Invested</h3>
+                <p id="invested">₹0</p>
+            </div>
+
+            <div class="result-box">
+                <h3>Estimated Returns</h3>
+                <p id="returns">₹0</p>
+            </div>
+
+            <div class="result-box">
+                <h3>Total Future Value</h3>
+                <p id="futureValue">₹0</p>
+            </div>
+
+        </div>
+    </div>
+
+
+    <!-- COMPARISON -->
+    <div class="card">
+        <h2>⚖️ Normal SIP vs Step-Up SIP</h2>
+
+        <div class="comparison">
+
+            <div class="compare-box">
+                <h3>🔄 Normal SIP</h3>
+                <p>Total Invested: <b id="normalInvested">₹0</b></p>
+                <p>Future Value: <b id="normalFuture">₹0</b></p>
+            </div>
+
+            <div class="compare-box">
+                <h3>🚀 Step-Up SIP</h3>
+                <p>Total Invested: <b id="stepInvested">₹0</b></p>
+                <p>Future Value: <b id="stepFuture">₹0</b></p>
+            </div>
+
+        </div>
+
+        <div class="highlight">
+            💡 <b>Smart Tip:</b>
+            Increasing your SIP every year can significantly increase your
+            long-term investment value.
+        </div>
+    </div>
+
+
+    <!-- GOAL PLANNER -->
+    <div class="card">
+        <h2>🎯 Goal-Based SIP Planner</h2>
+
+        <div class="goal-grid">
+
+            <div>
+                <label>Your Financial Goal (₹)</label>
+                <input type="number" id="goalAmount" value="2000000">
+            </div>
+
+            <div>
+                <label>Time to Goal (Years)</label>
+                <input type="number" id="goalYears" value="10">
+            </div>
+
+        </div>
+
+        <button class="calculate-btn" onclick="calculateGoal()">
+            🎯 Find Required SIP
+        </button>
+
+        <div class="highlight">
+            Required Monthly SIP:
+            <b id="requiredSip">₹0</b>
+        </div>
+
+    </div>
+
+
+    <!-- INFLATION -->
+    <div class="card">
+        <h2>🛒 Inflation Impact</h2>
+
+        <div class="inflation-grid">
+
+            <div>
+                <label>Today's Goal Amount (₹)</label>
+                <input type="number" id="todayAmount" value="2000000">
+            </div>
+
+            <div>
+                <label>Inflation Rate (%)</label>
+                <input type="number" id="inflationRate" value="6">
+            </div>
+
+        </div>
+
+        <button class="calculate-btn" onclick="calculateInflation()">
+            📈 Calculate Future Cost
+        </button>
+
+        <div class="highlight">
+            Estimated future cost:
+            <b id="inflationResult">₹0</b>
+        </div>
+
+    </div>
+
+
+    <!-- CHART -->
+    <div class="card">
+        <h2>📈 SIP Growth Over Time</h2>
+
+        <div class="chart-container">
+            <canvas id="growthChart"></canvas>
+        </div>
+    </div>
+
+
+    <!-- MILESTONES -->
+    <div class="card">
+        <h2>🏆 Investment Milestones</h2>
+
+        <div class="milestones">
+
+            <div class="milestone">
+                <span>🥉</span>
+                <h3>₹1 Lakh</h3>
+                <p id="mile1">-</p>
+            </div>
+
+            <div class="milestone">
+                <span>🥈</span>
+                <h3>₹5 Lakh</h3>
+                <p id="mile5">-</p>
+            </div>
+
+            <div class="milestone">
+                <span>🥇</span>
+                <h3>₹10 Lakh</h3>
+                <p id="mile10">-</p>
+            </div>
+
+            <div class="milestone">
+                <span>🏆</span>
+                <h3>₹25 Lakh</h3>
+                <p id="mile25">-</p>
+            </div>
+
+        </div>
+    </div>
+
+
+    <!-- YEARLY TABLE -->
+    <div class="card">
+        <h2>📅 Year-Wise Investment Breakdown</h2>
+
+        <div class="table-container">
+
+            <table>
+
+                <thead>
+                    <tr>
+                        <th>Year</th>
+                        <th>Invested Amount</th>
+                        <th>Estimated Returns</th>
+                        <th>Total Value</th>
+                    </tr>
+                </thead>
+
+                <tbody id="yearTable">
+                </tbody>
+
+            </table>
+
+        </div>
+    </div>
+
+</div>
+
+
+<div class="footer">
+    ⚠️ Disclaimer: This calculator provides estimates for educational purposes.
+    Actual investment returns may vary and are not guaranteed.
+</div>
+
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+<script>
+
+let growthChart;
+
+
+/* FORMAT MONEY */
+function money(number) {
+    return "₹" + Math.round(number).toLocaleString("en-IN");
+}
+
+
+/* SIP CALCULATION */
+function sipCalculation(monthly, years, annualRate) {
+
+    let months = years * 12;
+    let monthlyRate = annualRate / 12 / 100;
+
+    let futureValue;
+
+    if (monthlyRate === 0) {
+        futureValue = monthly * months;
+    } else {
+        futureValue =
+            monthly *
+            ((Math.pow(1 + monthlyRate, months) - 1) / monthlyRate) *
+            (1 + monthlyRate);
+    }
+
+    let invested = monthly * months;
+    let returns = futureValue - invested;
+
+    return {
+        invested: invested,
+        returns: returns,
+        future: futureValue
+    };
+}
+
+
+/* MAIN CALCULATOR */
+function calculateSIP() {
+
+    let monthly =
+        Number(document.getElementById("monthlySip").value);
+
+    let years =
+        Number(document.getElementById("years").value);
+
+    let rate =
+        Number(document.getElementById("returnRate").value);
+
+    let stepUp =
+        Number(document.getElementById("stepUp").value);
+
+
+    /* NORMAL SIP */
+
+    let normal = sipCalculation(
+        monthly,
+        years,
+        rate
+    );
+
+
+    document.getElementById("normalInvested").innerText =
+        money(normal.invested);
+
+    document.getElementById("normalFuture").innerText =
+        money(normal.future);
+
+
+    /* STEP-UP SIP */
+
+    let monthlyRate = rate / 12 / 100;
+
+    let currentMonthly = monthly;
+
+    let totalInvested = 0;
+    let totalValue = 0;
+
+    let yearlyData = [];
+
+    for (let year = 1; year <= years; year++) {
+
+        for (let month = 1; month <= 12; month++) {
+
+            totalInvested += currentMonthly;
+
+            totalValue =
+                (totalValue + currentMonthly) *
+                (1 + monthlyRate);
+
+        }
+
+        yearlyData.push({
+            year: year,
+            invested: totalInvested,
+            value: totalValue
+        });
+
+        currentMonthly =
+            currentMonthly * (1 + stepUp / 100);
+    }
+
+
+    let stepReturns =
+        totalValue - totalInvested;
+
+
+    document.getElementById("invested").innerText =
+        money(totalInvested);
+
+    document.getElementById("returns").innerText =
+        money(stepReturns);
+
+    document.getElementById("futureValue").innerText =
+        money(totalValue);
+
+    document.getElementById("stepInvested").innerText =
+        money(totalInvested);
+
+    document.getElementById("stepFuture").innerText =
+        money(totalValue);
+
+
+    /* YEAR TABLE */
+
+    let table = document.getElementById("yearTable");
+
+    table.innerHTML = "";
+
+    yearlyData.forEach(data => {
+
+        let returns =
+            data.value - data.invested;
+
+        table.innerHTML += `
+            <tr>
+                <td>${data.year}</td>
+                <td>${money(data.invested)}</td>
+                <td>${money(returns)}</td>
+                <td>${money(data.value)}</td>
+            </tr>
+        `;
+
+    });
+
+
+    /* CHART */
+
+    createChart(yearlyData);
+
+
+    /* MILESTONES */
+
+    milestone(yearlyData, 100000, "mile1");
+    milestone(yearlyData, 500000, "mile5");
+    milestone(yearlyData, 1000000, "mile10");
+    milestone(yearlyData, 2500000, "mile25");
+
+}
+
+
+/* CHART */
+function createChart(data) {
+
+    let labels =
+        data.map(item => "Year " + item.year);
+
+    let invested =
+        data.map(item => item.invested);
+
+    let value =
+        data.map(item => item.value);
+
+
+    if (growthChart) {
+        growthChart.destroy();
+    }
+
+
+    let ctx =
+        document.getElementById("growthChart")
+        .getContext("2d");
+
+
+    growthChart = new Chart(ctx, {
+
+        type: "line",
+
+        data: {
+
+            labels: labels,
+
+            datasets: [
+
+                {
+                    label: "Amount Invested",
+                    data: invested,
+                    borderWidth: 3,
+                    tension: 0.3
+                },
+
+                {
+                    label: "Portfolio Value",
+                    data: value,
+                    borderWidth: 3,
+                    tension: 0.3
+                }
+
+            ]
+
+        },
+
+        options: {
+
+            responsive: true,
+
+            maintainAspectRatio: false,
+
+            plugins: {
+
+                legend: {
+                    display: true
+                }
+
+            },
+
+            scales: {
+
+                y: {
+
+                    beginAtZero: true,
+
+                    ticks: {
+
+                        callback: function(value) {
+                            return "₹" +
+                                value.toLocaleString("en-IN");
+                        }
+
+                    }
+
+                }
+
+            }
+
+        }
+
+    });
+
+}
+
+
+/* MILESTONE FUNCTION */
+
+function milestone(data, target, element) {
+
+    let found = data.find(
+        item => item.value >= target
+    );
+
+    if (found) {
+
+        document.getElementById(element).innerText =
+            "Reached in Year " + found.year;
+
+    } else {
+
+        document.getElementById(element).innerText =
+            "Not reached";
+
+    }
+
+}
+
+
+/* GOAL CALCULATOR */
+
+function calculateGoal() {
+
+    let goal =
+        Number(document.getElementById("goalAmount").value);
+
+    let years =
+        Number(document.getElementById("goalYears").value);
+
+    let rate =
+        Number(document.getElementById("returnRate").value);
+
+
+    let months = years * 12;
+
+    let monthlyRate =
+        rate / 12 / 100;
+
+
+    let required;
+
+
+    if (monthlyRate === 0) {
+
+        required = goal / months;
+
+    } else {
+
+        required =
+            goal *
+            monthlyRate /
+            (
+                (Math.pow(
+                    1 + monthlyRate,
+                    months
+                ) - 1)
+                *
+                (1 + monthlyRate)
+            );
+
+    }
+
+
+    document.getElementById("requiredSip").innerText =
+        money(required);
+
+}
+
+
+/* INFLATION CALCULATOR */
+
+function calculateInflation() {
+
+    let amount =
+        Number(document.getElementById("todayAmount").value);
+
+    let inflation =
+        Number(document.getElementById("inflationRate").value);
+
+    let years =
+        Number(document.getElementById("goalYears").value);
+
+
+    let futureAmount =
+        amount *
+        Math.pow(
+            1 + inflation / 100,
+            years
+        );
+
+
+    document.getElementById("inflationResult").innerText =
+        money(futureAmount);
+
+}
+
+
+/* RUN CALCULATOR ON PAGE LOAD */
+
+window.onload = function() {
+
+    calculateSIP();
+    calculateGoal();
+    calculateInflation();
+
+};
+
+</script>
+
+</body>
+</html>
